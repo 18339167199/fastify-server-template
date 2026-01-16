@@ -10,7 +10,14 @@ export interface HAWsMsg {
         data: AnyObject
     }
 }
+export interface HAWsResponse<T = AnyObject> {
+    id: number
+    type: typeof WS_TYPE.RESULT
+    success: boolean
+    result: T
+}
 export type onMessageListener = (message: HAWsMsg) => void;
+
 
 class HomeAssistantWsError extends Error {
     constructor(...args: Parameters<typeof Error>) {
@@ -52,7 +59,7 @@ class Ws {
     private hbInterval: NodeJS.Timeout | null = null;
     private pendingMessageTimeout = 30000;
     private pendingMessages: Map<number, {
-        resolve: (data: AnyObject) => void,
+        resolve: (value: HAWsResponse) => void,
         reject: (reason: HomeAssistantWsError) => void,
         timeout: NodeJS.Timeout
     }> = new Map();
@@ -147,7 +154,7 @@ class Ws {
             logger.error(new HomeAssistantWsError((err as Error).message), genLog('unload error happen'));
         }
     }
-    async request(params: AnyObject): Promise<AnyObject> {
+    async request<T = AnyObject>(params: { type: string } & AnyObject): Promise<HAWsResponse<T>> {
         return new Promise((resolve, reject) => {
             if (!this.connected) {
                 this.handleReconnect();
@@ -164,6 +171,7 @@ class Ws {
                     this.pendingMessages.delete(id);
                 }
             }, this.pendingMessageTimeout);
+            // @ts-ignore
             this.pendingMessages.set(id, { resolve, reject, timeout });
             this.sendMsg({ ...params, id });
         });
@@ -247,15 +255,14 @@ class Ws {
             this.hbInterval = null;
         }
     }
-    private _onMessage(data: HAWsMsg) {
-        const { type = '', id = null } = data || {};
-        if (type === WS_TYPE.RESULT && _.isNumber(id) && this.pendingMessages.has(id)) {
-            const { resolve, timeout } = this.pendingMessages.get(id)!;
+    private _onMessage(data: HAWsMsg | HAWsResponse) {
+        if (data.type === WS_TYPE.RESULT && _.isNumber(data.id) && this.pendingMessages.has(data.id)) {
+            const { resolve, timeout } = this.pendingMessages.get(data.id)!;
             clearTimeout(timeout);
-            resolve(data);
-            this.pendingMessages.delete(id);
+            resolve(data as HAWsResponse);
+            this.pendingMessages.delete(data.id);
         } else {
-            [...this.listener.message.values()].forEach(fn => fn(data));
+            [...this.listener.message.values()].forEach(fn => fn(data as HAWsMsg));
         }
     }
 }

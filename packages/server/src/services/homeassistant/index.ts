@@ -1,5 +1,5 @@
 import Service from '../service';
-import Ws, { type HAWsMsg } from './ws';
+import Ws, { WS_TYPE, type HAWsMsg } from './ws';
 // import CoreApi from './coreApi';
 // import SupervisorApi from './supervisorApi';
 
@@ -31,7 +31,7 @@ class HomeAssistantService extends Service {
         await this.ws.unload();
         this.ws.off('message', this.onWsMessage.bind(this));
     }
-    callService() {
+    wsCallService() {
         return this.ws.request({
             type: 'call_service',
             domain: 'switch',
@@ -40,6 +40,9 @@ class HomeAssistantService extends Service {
                 entity_id: 'switch.10018dc44e_power'
             }
         });
+    }
+    wsGetEntityList() {
+        return this.ws.request<Array<any>>({ type: WS_TYPE.CONFIG_ENTITY_REGISTRY_LIST });
     }
 
     private onWsMessage(message: HAWsMsg) {

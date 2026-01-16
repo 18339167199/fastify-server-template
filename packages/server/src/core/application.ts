@@ -1,7 +1,9 @@
+import fs from 'node:fs';
 import WebSocketController from '../controller/websocketController';
 import HomeAssistantService from '../services/homeassistant';
 import MqttService from '../services/mqtt';
 import JobService from '../services/jobs';
+import path from 'node:path';
 
 const genLog = (log: string) => `[Application] ${log}`;
 
@@ -52,7 +54,12 @@ class Application {
             logger.error(err, genLog('load homeassistantService error'));
         }
 
-        this.homeassistantService.callService();
+        const resp = await this.homeassistantService.wsGetEntityList();
+        if (resp.success) {
+            const entityList = resp.result;
+            const sonoffEntityList = entityList.filter(item => item.entity_id.includes('sonoff'));
+            await fs.promises.writeFile(path.resolve('../../entityList.json'), JSON.stringify(sonoffEntityList, null, 4), 'utf-8');
+        }
     }
     /**
      * 按和 load 相反的顺序卸载每个 service
