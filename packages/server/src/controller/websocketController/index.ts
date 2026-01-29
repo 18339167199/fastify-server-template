@@ -1,6 +1,7 @@
 import _ from 'lodash-es';
 import UserHandler from './handler/user';
 import DeviceHandler from './handler/device';
+import Controller from '../controller';
 
 import type { RawData } from 'ws';
 import type { WebSocket } from '@fastify/websocket';
@@ -45,18 +46,25 @@ const NO_AUTH_ACTION_WHITE_LIST = [
     'user.connectionAuth'
 ];
 
-class WebSocketController {
+class WebSocketController extends Controller {
     private dependencies: Dependencies;
     private socketsMap = new Map<string, WebSocket>;
     private handlerMap: AnyObject;
     private hbInterval: NodeJS.Timeout | null = null;
 
     constructor(dependencies: Dependencies) {
+        super();
         this.dependencies = dependencies;
         this.handlerMap = {
             user: new UserHandler(),
             device: new DeviceHandler()
         };
+    }
+
+    load() {}
+    unload() {
+        [...this.socketsMap.keys()].forEach(id => this.deleteSocket(id));
+        this.socketsMap.clear();
     }
 
     hasSocketId(id: string) {

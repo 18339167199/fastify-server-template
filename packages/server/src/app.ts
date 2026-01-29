@@ -15,7 +15,7 @@ const options: AppOptions = {
 const app: FastifyPluginAsync<AppOptions> = async (fastify, opts): Promise<void> => {
     // Place here your custom code!
     const application = new Application();
-    application.load();
+    await application.load();
     fastify.decorate('application', application);
 
     // Do not touch the following lines

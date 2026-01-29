@@ -1,16 +1,11 @@
 import fp from 'fastify-plugin';
-import env, { FastifyEnvOptions } from '@fastify/env';
+import sensible, { FastifySensibleOptions } from '@fastify/sensible';
 
 /**
- * This plugins adds env supports
+ * This plugins adds some utilities to handle http errors
  *
- * @see https://github.com/fastify/fastify-env
+ * @see https://github.com/fastify/fastify-sensible
  */
-export default fp<FastifyEnvOptions>(async (fastify) => {
-    await fastify.register(env, {
-        dotenv: true,
-        schema: {
-            type: 'object'
-        }
-    });
+export default fp<FastifySensibleOptions>(async (fastify) => {
+    await fastify.register(sensible);
 });

@@ -1,19 +1,26 @@
-import fs from 'node:fs';
-import WebSocketController from '../controller/websocketController';
 import HomeAssistantService from '../services/homeassistant';
 import MqttService from '../services/mqtt';
 import JobService from '../services/jobs';
-import path from 'node:path';
+import MdnsService from '../services/mdns';
+import WebSocketController from '../controller/websocketController';
+import DeviceController from '../controller/deviceController';
+import type Service from '../services/service';
+import type Controller from '../controller/controller';
 
 const genLog = (log: string) => `[Application] ${log}`;
 
 class Application {
     /** services */
-    private readonly mqttService: MqttService;
-    private readonly homeassistantService: HomeAssistantService;
-    private readonly jobService: JobService;
+    public readonly mqttService: MqttService;
+    public readonly homeassistantService: HomeAssistantService;
+    public readonly jobService: JobService;
+    public readonly mdnsService: MdnsService;
     /** controller */
     public readonly websocketController: WebSocketController;
+    public readonly deviceController: DeviceController;
+
+    private serviceLoadSeq: Service[] = [];
+    private controllerLoadSeq: Controller[] = [];
 
     constructor() {
         ['uncaughtException', 'unhandledRejection'].forEach(event => {
@@ -23,64 +30,74 @@ class Application {
             process.on(event, this.unload.bind(this));
         });
 
-        this.jobService = new JobService();
-        this.mqttService = new MqttService();
-        this.homeassistantService = new HomeAssistantService();
-        this.websocketController = new WebSocketController({
-            mqttService: this.mqttService,
-            jobService: this.jobService
-        });
+        const jobService = new JobService();
+        const mqttService = new MqttService();
+        const homeassistantService = new HomeAssistantService();
+        const mdnsService = new MdnsService();
+        this.jobService = jobService;
+        this.mqttService = mqttService;
+        this.homeassistantService = homeassistantService;
+        this.mdnsService = mdnsService;
+        this.serviceLoadSeq = [jobService, mdnsService, mqttService, homeassistantService];
+
+        const websocketController = new WebSocketController({ mqttService, jobService });
+        const deviceController = new DeviceController({ mqttService, jobService, mdnsService });
+        this.websocketController = websocketController;
+        this.deviceController = deviceController;
+        this.controllerLoadSeq = [websocketController, deviceController];
     }
 
     /**
      * 按一定的顺序加载每个 service
      */
     async load() {
-        try {
-            await this.jobService.load();
-        } catch (err) {
-            logger.error(err, genLog('load jobs error'));
+        for (const service of this.serviceLoadSeq) {
+            await this.loadService(service);
         }
-
-        try {
-            await this.mqttService.load();
-        } catch (err) {
-            logger.error(err, genLog('load mqttService error'));
+        for (const controller of this.controllerLoadSeq) {
+            await this.loadController(controller);
         }
-
-        try {
-            await this.homeassistantService.load();
-        } catch (err) {
-            logger.error(err, genLog('load homeassistantService error'));
-        }
-
-        const resp = await this.homeassistantService.wsGetEntityList();
-        if (resp.success) {
-            const entityList = resp.result;
-            const sonoffEntityList = entityList.filter(item => item.entity_id.includes('sonoff'));
-            await fs.promises.writeFile(path.resolve('../../entityList.json'), JSON.stringify(sonoffEntityList, null, 4), 'utf-8');
-        }
+        logger.info(genLog('load done'));
     }
     /**
      * 按和 load 相反的顺序卸载每个 service
      */
     async unload() {
-        try {
-            await this.homeassistantService.unload();
-        } catch (err) {
-            logger.error(err, genLog('unload homeassistantService error'));
+        for (const controller of this.controllerLoadSeq.reverse()) {
+            await this.unloadController(controller);
         }
-
-        try {
-            await this.mqttService.unload();
-        } catch (err) {
-            logger.error(err, genLog('unload mqttService error'));
+        for (const service of this.serviceLoadSeq.reverse()) {
+            await this.unloadService(service);
         }
+    }
 
+
+    private async loadController(controller: Controller) {
         try {
-            this.jobService.unload();
+            await controller.load();
         } catch (err) {
-            logger.error(err, genLog('unload jobService error'));
+            logger.error(err, genLog(`${controller.constructor.name} load error`));
+        }
+    }
+    private async unloadController(controller: Controller) {
+        try {
+            await controller.unload();
+        } catch (err) {
+            logger.error(err, genLog(`${controller.constructor.name} load error`));
+        }
+    }
+    private async loadService(service: Service) {
+        try {
+            await service.load();
+        } catch (err) {
+            logger.error(err, genLog(`${service.constructor.name} load error`));
+        }
+    }
+    private async unloadService(service: Service) {
+        try {
+            await service.unload();
+        } catch (err) {
+            logger.error(err, genLog(`${service.constructor.name} load error`));
         }
     }
 }
