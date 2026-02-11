@@ -13,7 +13,6 @@ interface Dependencies {
 
 class DeviceController extends Controller {
     private dependencies: Dependencies;
-    private MDNS_JOB_NAME = 'mdns-job';
 
     constructor(dependencies: Dependencies) {
         super();
@@ -21,16 +20,26 @@ class DeviceController extends Controller {
     }
 
     load() {
-        const { jobService, mdnsService } = this.dependencies;
-        jobService.add(this.MDNS_JOB_NAME, '0/30 * * * * ?', mdnsService.queryEWeLinkTcp.bind(mdnsService));
-        mdnsService.onResponse(this.onMdnsResponse.bind(this));
+        this.dependencies.mdnsService.onResponse(this.onMdnsResponse);
+        this.execMdnsJob(true);
     }
     unload() {
-        this.dependencies.jobService.delete(this.MDNS_JOB_NAME);
+        this.dependencies.mdnsService.offResponse(this.onMdnsResponse);
+        this.execMdnsJob(false);
     }
 
     private onMdnsResponse(response: MDNSDevice) {
         logger.info(`[DeviceController] mdns ${JSON.stringify(response)}`);
+    }
+    private execMdnsJob(start: boolean) {
+        const JOB_NAME = 'mdns-job';
+        const { mdnsService, jobService } = this.dependencies;
+        if (start) {
+            this.dependencies.mdnsService.queryEWeLinkTcp();
+            jobService.add(JOB_NAME, '0/30 * * * * ?', mdnsService.queryEWeLinkTcp.bind(mdnsService));
+        } else {
+            jobService.delete(JOB_NAME);
+        }
     }
 }
 

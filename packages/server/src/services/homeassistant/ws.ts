@@ -132,7 +132,6 @@ class Ws {
                             break;
                         }
                         default:
-                            logger.info(genLog(`onMessage: ${message}`));
                             this._onMessage(json);
                     }
                 } catch (err) {

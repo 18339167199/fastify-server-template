@@ -2,7 +2,7 @@ import _ from 'lodash-es';
 import mdns, { MulticastDNS, type ResponsePacket } from 'multicast-dns';
 import Service from '../service';
 import { base64Decrypt } from '../../utils/encryption';
-import { EventEmitter } from 'stream';
+import { EventEmitter } from 'node:events';
 
 export enum ELanType {
     /** 单通道 (single channel) */

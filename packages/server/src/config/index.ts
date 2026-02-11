@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { v4 } from 'uuid';
+import secret from './secret';
 
 const ENV_VERSION = process.env.VERSION;
 const ENV_MODE = process.env.MODE;
@@ -22,6 +23,9 @@ const config = {
     version: ENV_VERSION ?? 'beta',
     logLevel: dev ? (ENV_LOG_LEVEL ?? DEFAULT_LOG_LEVEL) : DEFAULT_LOG_LEVEL,
     authKey: 'io1f6p7v4r9k2s8d3t6n0w5b7h2j8q6',
+    coolkit: {
+        ...secret
+    },
     homeassistant: {
         token: dev ? ENV_HA_TOKEN : ENV_SUPERVISOR_TOKEN,
         coreApiBaseURL: haCoreApiBaseURL,
