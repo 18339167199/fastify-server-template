@@ -33,16 +33,17 @@ class CoolkitWebsocket {
         if (this.CoolkitWs.isWsConnected()) {
             return { error: 0 };
         }
-        // @ts-ignore
-        this.CoolkitWs.on('message', this.handleMessage.bind(this));
-        this.CoolkitWs.on('reconnect', this.handleReconnect.bind(this));
-        return await this.CoolkitWs.init({
+        const resp = await this.CoolkitWs.init({
             userAgent: 'pc_ewelink',
             appid: this.appId,
             ...params,
             maxRetry: 5,
             maxRetryInterval: 600,
         });
+        // @ts-ignore
+        this.CoolkitWs.on('message', this.handleMessage.bind(this));
+        this.CoolkitWs.on('reconnect', this.handleReconnect.bind(this));
+        return resp;
     }
     close() {
         this.eventEmitter.removeAllListeners();

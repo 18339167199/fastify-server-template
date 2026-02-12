@@ -151,7 +151,7 @@ class MqttService extends Service {
         return this.instance?.connected ?? false;
     }
     onMessage(callback: MessageCallback) {
-        this.eventEmitter.addListener('MESSAGE_EVENT', callback);
+        this.eventEmitter.addListener(MESSAGE_EVENT, callback);
     }
     offMessage(callback: MessageCallback) {
         this.eventEmitter.addListener(MESSAGE_EVENT, callback);
@@ -177,8 +177,7 @@ class MqttService extends Service {
         logger.info(genLog('connect'));
     }
     private handleMessage(topic: string, _payload: Buffer<ArrayBufferLike>) {
-        const payload = _payload.toString();
-        logger.info(genLog(`onMessage, topic: ${topic}; payload: ${payload}`));
+        this.eventEmitter.emit(MESSAGE_EVENT, { topic, payload: _payload.toString() });
     }
 }
 

@@ -6,6 +6,7 @@ import WebSocketController from '../controller/websocketController';
 import DeviceController from '../controller/deviceController';
 import type Service from '../services/service';
 import type Controller from '../controller/controller';
+import Coolkit from '../services/coolkit';
 
 const genLog = (log: string) => `[Application] ${log}`;
 
@@ -15,6 +16,7 @@ class Application {
     public readonly homeassistantService: HomeAssistantService;
     public readonly jobService: JobService;
     public readonly mdnsService: MdnsService;
+    public readonly coolkit: Coolkit;
     /** controller */
     public readonly websocketController: WebSocketController;
     public readonly deviceController: DeviceController;
@@ -34,14 +36,16 @@ class Application {
         const mqttService = new MqttService();
         const homeassistantService = new HomeAssistantService();
         const mdnsService = new MdnsService();
+        const coolkit = new Coolkit();
         this.jobService = jobService;
         this.mqttService = mqttService;
         this.homeassistantService = homeassistantService;
         this.mdnsService = mdnsService;
-        this.serviceLoadSeq = [jobService, mdnsService, mqttService, homeassistantService];
+        this.coolkit = coolkit;
+        this.serviceLoadSeq = [jobService, coolkit, mdnsService, mqttService, homeassistantService];
 
         const websocketController = new WebSocketController({ mqttService, jobService });
-        const deviceController = new DeviceController({ mqttService, jobService, mdnsService });
+        const deviceController = new DeviceController({ mqttService, jobService, mdnsService, coolkit });
         this.websocketController = websocketController;
         this.deviceController = deviceController;
         this.controllerLoadSeq = [websocketController, deviceController];

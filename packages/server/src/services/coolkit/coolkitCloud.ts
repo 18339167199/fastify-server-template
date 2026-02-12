@@ -50,6 +50,7 @@ class CoolkitCloud {
     constructor(params: CoolkitCloudParams) {
         this.appId = params.appId;
         this.appSecret = params.appSecret;
+        this.init();
     }
 
     init(params?: Partial<InitParams>) {
@@ -70,7 +71,10 @@ class CoolkitCloud {
         return _.isNumber(atExpiredAt) ? Date.now() < atExpiredAt : true;
     }
     logged() {
-        return !this.atExpire() && !!(this.coolkitApiInfo?.at);
+        return !!(this.coolkitApiInfo?.at) && !this.atExpire();
+    }
+    setCoolkitApiInfo(info: CoolkitApiInfo) {
+        this.coolkitApiInfo = _.cloneDeep(info);
     }
     getCoolkitApiInfo() {
         return _.cloneDeep(this.coolkitApiInfo);
@@ -78,11 +82,10 @@ class CoolkitCloud {
     async login(params: { account: string, password: string, countryCode: string }) {
         const { account, password, countryCode } = params || {};
         const accountType = REG_EXP.EMAIL.test(account) ? { email: account } : { phoneNumber: `${countryCode}${account}` };
-        const resp = await this.CoolkitApi.user.login({ ...accountType, password, countryCode });
-        const { error, data, msg } = resp || {};
+        const { error, data, msg } = await this.CoolkitApi.user.login({ ...accountType, password, countryCode });
         logger.info(genLog(`login error: ${error}; msg: ${msg}`));
         if (error === 0 && data) {
-            this.coolkitApiInfo = {
+            this.setCoolkitApiInfo({
                 at: data.at,
                 rt: data.rt,
                 region: data.region,
@@ -90,10 +93,10 @@ class CoolkitCloud {
                 countryCode,
                 user: data.user,
                 atExpiredAt: Date.now()
-            };
+            });
             this.init();
         }
-        return _.pick(resp, ['error', 'msg']);
+        return { error, msg };
     }
     async logout() {
         try {
