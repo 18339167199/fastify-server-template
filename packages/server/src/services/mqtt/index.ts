@@ -1,7 +1,11 @@
-import mqtt, { MqttClient } from 'mqtt';
+import mqtt from 'mqtt';
 import _ from 'lodash-es';
 import config from '../../config';
 import Service from '../service';
+import type { MqttClient, IClientSubscribeOptions, IClientPublishOptions } from 'mqtt';
+import EventEmitter from 'node:events';
+
+type MessageCallback = (params: { topic: string, payload: string }) => void;
 
 const genLog = (log: string) => `[MQTT] ${log}`;
 
@@ -11,13 +15,18 @@ class MqttError extends Error {
     }
 }
 
+const SUBSCRIBE_TOPICS: Array<string | { topic: string, options?: IClientSubscribeOptions }> = [
+    'homeassistant/status',
+    { topic: 'cube2ha/#', options: { qos: 1 } },
+];
+
+const MESSAGE_EVENT = 'message';
+
 class MqttService extends Service {
     private instance: MqttClient | null = null;
     private TIMEOUT = 60000;
     private lastSeq: number = -1;
-    get connected() {
-        return this.instance?.connected ?? false;
-    }
+    private eventEmitter: EventEmitter = new EventEmitter();
 
     load() {
         return new Promise((resolve, reject) => {
@@ -67,7 +76,7 @@ class MqttService extends Service {
         this.lastSeq = seq;
         return seq.toString();
     }
-    subscribe(topic: string, options?: mqtt.IClientSubscribeOptions) {
+    subscribe(topic: string, options?: IClientSubscribeOptions) {
         return new Promise((resolve, reject) => {
             if (!this.instance) {
                 return reject(new MqttError('subscribe, instance not found'));
@@ -105,7 +114,7 @@ class MqttService extends Service {
             });
         });
     }
-    publish(topic: string, payload: string | object, options?: mqtt.IClientPublishOptions) {
+    publish(topic: string, payload: string | object, options?: IClientPublishOptions) {
         return new Promise((resolve, reject) => {
             if (!this.instance) {
                 return reject(new MqttError('publish, instance not found'));
@@ -138,6 +147,15 @@ class MqttService extends Service {
             });
         });
     }
+    connected() {
+        return this.instance?.connected ?? false;
+    }
+    onMessage(callback: MessageCallback) {
+        this.eventEmitter.addListener('MESSAGE_EVENT', callback);
+    }
+    offMessage(callback: MessageCallback) {
+        this.eventEmitter.addListener(MESSAGE_EVENT, callback);
+    }
 
     private handleConnect() {
         if (this.instance) {
@@ -145,14 +163,20 @@ class MqttService extends Service {
             this.instance.on('error', (err) => { logger.error(err); });
             this.instance.on('disconnect', () => { logger.warn(genLog('disconnect')); });
             this.instance.on('connect', this.onConnect.bind(this));
-            this.instance.on('message', this.onMessage.bind(this));
-            this.subscribe('homeassistant/status');
+            this.instance.on('message', this.handleMessage.bind(this));
+            SUBSCRIBE_TOPICS.forEach(topic => {
+                if (_.isString(topic)) {
+                    this.subscribe(topic);
+                } else {
+                    this.subscribe(topic.topic, topic.options);
+                }
+            });
         }
     }
     private onConnect() {
         logger.info(genLog('connect'));
     }
-    private onMessage(topic: string, _payload: Buffer<ArrayBufferLike>) {
+    private handleMessage(topic: string, _payload: Buffer<ArrayBufferLike>) {
         const payload = _payload.toString();
         logger.info(genLog(`onMessage, topic: ${topic}; payload: ${payload}`));
     }

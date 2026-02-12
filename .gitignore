@@ -5,10 +5,8 @@ yarn.lock
 pnpm-lock.yaml
 
 # Build outputs
-./dist/
-packages/server/dist/
-packages/web/dist
-build/
+/dist
+/build
 *.log
 
 # Environment variables

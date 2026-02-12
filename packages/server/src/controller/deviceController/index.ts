@@ -11,6 +11,8 @@ interface Dependencies {
     mdnsService: MdnsService
 }
 
+const genLog = (log: string) => `[DeviceController] ${log}`;
+
 class DeviceController extends Controller {
     private dependencies: Dependencies;
 
@@ -20,14 +22,17 @@ class DeviceController extends Controller {
     }
 
     load() {
-        this.dependencies.mdnsService.onResponse(this.onMdnsResponse);
+        this.dependencies.mqttService.onMessage(this.onMqttMessage.bind(this));
+        this.dependencies.mdnsService.onResponse(this.onMdnsResponse.bind(this));
         this.execMdnsJob(true);
     }
     unload() {
-        this.dependencies.mdnsService.offResponse(this.onMdnsResponse);
         this.execMdnsJob(false);
     }
 
+    private onMqttMessage(params: { topic: string, payload: string }) {
+        logger.info(genLog(`params: ${JSON.stringify(params)}`));
+    }
     private onMdnsResponse(response: MDNSDevice) {
         logger.info(`[DeviceController] mdns ${JSON.stringify(response)}`);
     }
