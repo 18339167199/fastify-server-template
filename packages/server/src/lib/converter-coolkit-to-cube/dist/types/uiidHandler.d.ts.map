@@ -1,0 +1,1 @@
+{"version":3,"file":"uiidHandler.d.ts","sourceRoot":"","sources":["../../src/types/uiidHandler.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,OAAO,EAAE,MAAM,oCAAoC,CAAC;AAC7D,OAAO,iBAAiB,MAAM,6BAA6B,CAAC;AAE5D,MAAM,WAAW,sBAAsB;IACnC,KAAK,MAAM,EAAE,OAAO,GAAG,iBAAiB,CAAC;CAC5C"}

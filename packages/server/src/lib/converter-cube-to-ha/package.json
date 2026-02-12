@@ -1,0 +1,28 @@
+{
+  "name": "@cube/converter-cube-to-ha",
+  "version": "0.11.35",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts"
+  ],
+  "dependencies": {},
+  "devDependencies": {
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.3",
+    "mqtt": "5.11.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf --glob dist temp tsconfig.tsbuildinfo 'src/**/*.d.ts' 'src/**/*.d.ts.map' 'src/**/*.js' 'src/**/*.js.map'",
+    "dev": "ts-node src/index.ts",
+    "test": "echo \"No tests for @cube/converter-cube-to-ha yet\"",
+    "api:extract": "api-extractor run --local --config api-extractor.json",
+    "docs": "pnpm run api:extract && api-documenter markdown --input ./temp --output ../../../../docs/libs/converter-cube-to-ha/latest",
+    "obfuscate": "javascript-obfuscator dist --output dist --simplify true --compact true --target node",
+    "prepare-and-pack": "pnpm run clean && pnpm run build && pnpm run obfuscate && pnpm pack",
+    "prepare-and-publish": "pnpm run clean && pnpm run build && pnpm run obfuscate && pnpm publish --registry http://172.20.5.117:8082/",
+    "bump-version": "pnpm version patch --no-git-tag-version"
+  }
+}

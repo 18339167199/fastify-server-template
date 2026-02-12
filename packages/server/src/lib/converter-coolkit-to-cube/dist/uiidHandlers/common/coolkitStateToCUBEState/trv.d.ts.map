@@ -1,0 +1,1 @@
+{"version":3,"file":"trv.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/coolkitStateToCUBEState/trv.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,mBAAmB,EAAkB,MAAM,qCAAqC,CAAC;AAC1F,OAAO,EAAE,OAAO,EAAiB,MAAM,0CAA0C,CAAC;AAIlF,OAAO,EAAE,SAAS,EAAE,MAAM,2BAA2B,CAAC;AAOtD,MAAM,CAAC,OAAO,UAAU,4BAA4B,CAAC,WAAW,EAAE,mBAAmB,EAAE,iBAAiB,EAAE,OAAO,GAAG,SAAS,CA4E5H"}

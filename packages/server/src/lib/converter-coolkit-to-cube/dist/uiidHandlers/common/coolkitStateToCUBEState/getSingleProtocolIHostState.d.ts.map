@@ -1,0 +1,1 @@
+{"version":3,"file":"getSingleProtocolIHostState.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/coolkitStateToCUBEState/getSingleProtocolIHostState.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,mBAAmB,EAAE,MAAM,qCAAqC,CAAC;AAE1E,YAAY;AACZ,MAAM,CAAC,OAAO,UAAU,2BAA2B,CAC/C,WAAW,EAAE,mBAAmB,EAChC,aAAa,GAAE,CAAC,UAAU,EAAE,MAAM,KAAK,MAAM,GAAG,OAAoC,OAYvF"}

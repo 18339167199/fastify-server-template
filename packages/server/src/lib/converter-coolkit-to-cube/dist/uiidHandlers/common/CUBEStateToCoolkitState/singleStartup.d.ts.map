@@ -1,0 +1,1 @@
+{"version":3,"file":"singleStartup.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/CUBEStateToCoolkitState/singleStartup.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,mBAAmB,EAAE,MAAM,qCAAqC,CAAC;AAC1E,OAAO,EAAE,SAAS,EAAE,MAAM,2BAA2B,CAAC;AAGtD,uCAAuC;AACvC,MAAM,CAAC,OAAO,UAAU,aAAa,CAAC,SAAS,EAAE,SAAS,GAAG,mBAAmB,CAU/E"}

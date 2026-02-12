@@ -1,0 +1,27 @@
+{
+  "name": "@cube/converter-coolkit-to-cube",
+  "version": "0.2.73",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@types/color-convert": "^2.0.4",
+    "color-convert": "^3.1.2",
+    "dayjs": "^1.11.18",
+    "lodash": "^4.17.21"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4.17.20",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && cd dist &&  rm -rf ./lib && cp -r ./../src/lib ./lib",
+    "clean": "rimraf --glob dist temp tsconfig.tsbuildinfo 'src/**/*.d.ts' 'src/**/*.d.ts.map' 'src/**/*.js' 'src/**/*.js.map'",
+    "dev": "ts-node src/index.ts",
+    "test": "echo \"No tests for @cube/converter-coolkit-to-cube yet\"",
+    "debug": "ts-node tests/debug-converter.ts"
+  }
+}

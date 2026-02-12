@@ -1,0 +1,1 @@
+{"version":3,"file":"getMultiProtocolDeviceState.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/CUBEStateToCoolkitState/getMultiProtocolDeviceState.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,SAAS,EAAE,MAAM,2BAA2B,CAAC;AAKtD,uBAAuB;AACvB,MAAM,CAAC,OAAO,UAAU,2BAA2B,CAAC,SAAS,EAAE,SAAS,MA8BvE"}

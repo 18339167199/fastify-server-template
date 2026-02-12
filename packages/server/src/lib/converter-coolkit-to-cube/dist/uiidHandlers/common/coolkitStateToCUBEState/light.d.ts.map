@@ -1,0 +1,1 @@
+{"version":3,"file":"light.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/coolkitStateToCUBEState/light.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,mBAAmB,EAAE,MAAM,qCAAqC,CAAC;AAG1E,OAAO,EAAE,SAAS,EAAE,MAAM,2BAA2B,CAAC;AAEtD,MAAM,CAAC,OAAO,UAAU,4BAA4B,CAChD,WAAW,EAAE,mBAAmB,EAChC,OAAO,EAAE,MAAM,GAAG,IAAI,EACtB,WAAW,UAAO,GACnB,SAAS,CAkDX"}

@@ -1,0 +1,1 @@
+{"version":3,"file":"airQualityMonitor.d.ts","sourceRoot":"","sources":["../../../../src/uiidHandlers/common/CUBECapabilitiesToCoolkitState/airQualityMonitor.ts"],"names":[],"mappings":"AACA,OAAO,EAAE,mBAAmB,EAAE,MAAM,qCAAqC,CAAC;AAC1E,OAAO,EAA8B,cAAc,EAAE,MAAM,gCAAgC,CAAC;AAG5F,MAAM,CAAC,OAAO,UAAU,iDAAiD,CACrE,YAAY,EAAE,cAAc,EAAE,EAC9B,mBAAmB,EAAE,mBAAmB,GACzC,mBAAmB,CAgBrB"}
