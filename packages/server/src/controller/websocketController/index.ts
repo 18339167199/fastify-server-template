@@ -1,14 +1,13 @@
 import _ from 'lodash-es';
-import UserHandler from './handler/user';
-import DeviceHandler from './handler/device';
 import Controller from '../controller';
+import routes from './routes';
 
 import type { RawData } from 'ws';
 import type { WebSocket } from '@fastify/websocket';
 import type MqttService from '../../services/mqtt';
 import type JobService from '../../services/jobs';
 
-export interface Dependencies {
+export interface Deps {
     mqttService: MqttService
     jobService: JobService
 }
@@ -31,7 +30,23 @@ export interface HandlerParams<T = AnyObject> {
     responseOk: (params?: Parameters<InstanceType<typeof WebSocketController>['responseOk']>[2]) => void
     responseFailed: (params: Parameters<InstanceType<typeof WebSocketController>['responseFailed']>[2]) => void
     broadcast: InstanceType<typeof WebSocketController>['broadcast']
-    dependencies: Dependencies
+    deps: Deps
+}
+
+export interface RouteCtx {
+    server: WebSocketController
+    deps: Deps
+}
+
+type RouteHandlerReturn = Omit<SocketResponse, 'action' | 'seq'>;
+
+export interface Route {
+    auth?: boolean
+    handler: (
+        (() => RouteHandlerReturn) |
+        ((socket: WebSocket) => RouteHandlerReturn) |
+        ((socket: WebSocket, ctx: RouteCtx) => RouteHandlerReturn)
+    )
 }
 
 const genLog = (log: string) => `[WebSocketController] ${log}`;
@@ -42,29 +57,33 @@ const ID = 'id';
 const HB_TIMEOUT_MS = 60000;
 const AUTH = 'auth';
 const AUTH_TIMEOUT = 'authTimeout';
-const NO_AUTH_ACTION_WHITE_LIST = [
-    'user.connectionAuth'
-];
 
 class WebSocketController extends Controller {
-    private dependencies: Dependencies;
+    private deps: Deps;
     private socketsMap = new Map<string, WebSocket>;
-    private handlerMap: AnyObject;
     private hbInterval: NodeJS.Timeout | null = null;
+    private ctx;
+    private routes = new Map<string, Route>;
 
-    constructor(dependencies: Dependencies) {
+    constructor(deps: Deps) {
         super();
-        this.dependencies = dependencies;
-        this.handlerMap = {
-            user: new UserHandler(),
-            device: new DeviceHandler()
+        this.deps = deps;
+        this.ctx = {
+            server: this,
+            deps: this.deps
         };
     }
 
-    load() {}
+    load() {
+        this.loadRoutes(routes);
+    }
     unload() {
-        [...this.socketsMap.keys()].forEach(id => this.deleteSocket(id));
-        this.socketsMap.clear();
+        try {
+            [...this.socketsMap.keys()].forEach(id => this.deleteSocket(id));
+            this.socketsMap.clear();
+        } catch (err) {
+            logger.error(err, genLog('unload error'));
+        }
     }
 
     hasSocketId(id: string) {
@@ -87,7 +106,7 @@ class WebSocketController extends Controller {
         this.socketSend(socket, {
             error: 0,
             seq: request.seq,
-            action: `${request.action}Resp`,
+            action: `${request.action}Rsp`,
             data: response?.data,
             msg: response?.msg
         });
@@ -103,13 +122,25 @@ class WebSocketController extends Controller {
         logger.warn(genLog(`responseFailed, data: ${JSON.stringify(data)}`));
         this.socketSend(socket, data);
     }
-    broadcast(data: SocketBroadcast) {
-        for (const socket of this.socketsMap.values()) {
-            this.socketSend(socket, data);
+    broadcast(data: SocketBroadcast, filterFn?: (socket: WebSocket) => boolean) {
+        const values = [...this.socketsMap.values()];
+        const socketList = filterFn ? values.filter(socket => filterFn(socket)) : values;
+        if (socketList.length > 0) {
+            socketList.forEach(socket => {
+                try {
+                    this.socketSend(socket, data);
+                } catch (err) {
+                    logger.error(err, genLog(`broadcast to ${_.get(socket, ID)} error`));
+                }
+            });
         }
     }
+    broadcastToAuthedSocket(data: SocketBroadcast) {
+        return this.broadcast(data, (socket) => this.socketAuthed(socket));
+    }
 
-    private onMessage(socket: WebSocket, rawData: RawData) {
+    private async onMessage(socket: WebSocket, rawData: RawData) {
+        let requestBody: SocketRequest | null = null;
         try {
             const text = rawData.toString();
             if (text === PING) {
@@ -117,34 +148,47 @@ class WebSocketController extends Controller {
                 return this.socketSend(socket, PONG);
             }
 
-            const request = JSON.parse(text) as SocketRequest;
-            const isSocketAuthed = this.socketAuthed(socket);
-            if (!isSocketAuthed && !NO_AUTH_ACTION_WHITE_LIST.includes(request.action)) {
-                return this.responseFailed(socket, request, { error: 401 });
+            requestBody = JSON.parse(text) as SocketRequest;
+            logger.info(genLog(`handle message: ${text}`));
+
+            const { action, seq } = requestBody || {};
+            if (!action || !seq) {
+                return this.responseFailed(socket, requestBody, { error: 400, msg: 'action or seq is required' });
             }
 
-            logger.info(genLog(`handle message: ${text}`));
-            const { action, seq } = request || {};
-            if (!action || !seq) {
-                return this.responseFailed(socket, request, { error: 400, msg: '\'action\' or \'seq\' is required' });
+            const route = this.routes.get(action);
+            if (!route) {
+                return this.responseFailed(socket, requestBody, { error: 404, msg: 'action not found' });
             }
-            const [moduleName = '', funName = ''] = action.split('.');
-            const handler = this.handlerMap[moduleName];
-            if (!handler || !handler[funName]) {
-                logger.warn(genLog('can\'t find handler function'));
-                return this.responseFailed(socket, request, { error: 402, msg: 'can not find handler function' });
+
+            const needAuth = route.auth || true;
+            if (needAuth && !this.socketAuthed(socket)) {
+                return this.responseFailed(socket, requestBody, { error: 401, msg: 'unauthorized' });
             }
-            const handlerParams: HandlerParams = {
-                socket,
-                request,
-                responseOk: (data) => this.responseOk(socket, request, data),
-                responseFailed: (data) => this.responseFailed(socket, request, data),
-                broadcast: (data) => this.broadcast.bind(data),
-                dependencies: this.dependencies
-            };
-            handler[funName](handlerParams);
+
+            const handler = route.handler;
+            if (typeof handler !== 'function') {
+                logger.warn(genLog(`action: ${action}, can't find handler function`));
+                return this.responseFailed(socket, requestBody, { error: 402, msg: 'can not find handler function' });
+            }
+
+            const data = await handler(socket, this.ctx);
+            if (data.error === 0) {
+                this.responseOk(socket, requestBody, data);
+            } else {
+                this.responseFailed(socket, requestBody, data);
+            }
         } catch (err) {
             logger.error(err, genLog('onMessage error happen'));
+            if (!requestBody) {
+                logger.warn(genLog(`parse rawData error, rawData: ${rawData.toString()}`));
+                return this.socketSend(socket, {
+                    error: 500,
+                    seq: `${Date.now()}`,
+                    msg: `parse message error, rawData ${rawData.toString()}`
+                });
+            }
+            this.responseFailed(socket, requestBody, { error: 500, msg: _.get(err, 'message', 'unknown') });
         }
     }
     private startHbInterval() {
@@ -192,6 +236,21 @@ class WebSocketController extends Controller {
     private socketAuthed(socketOrId: string | WebSocket) {
         const socket = _.isString(socketOrId) ? this.socketsMap.get(socketOrId) : socketOrId;
         return socket ? _.get(socket, AUTH) === true : false;
+    }
+    private loadRoutes(routesMap: Record<string, Record<string, Route | Route['handler']>>) {
+        this.routes.clear();
+        Object.entries(routesMap).forEach(entry => {
+            const [namespace, routeObject] = entry;
+            const routeObjectEntries = Object.entries(routeObject);
+            routeObjectEntries.forEach(([key, route]) => {
+                const action = `${namespace}.${key}`;
+                if (typeof route === 'function') {
+                    this.routes.set(action, { auth: true, handler: route });
+                } else {
+                    this.routes.set(action, route);
+                }
+            });
+        });
     }
 }
 

@@ -44,8 +44,16 @@ class Application {
         this.coolkit = coolkit;
         this.serviceLoadSeq = [jobService, coolkit, mdnsService, mqttService, homeassistantService];
 
-        const websocketController = new WebSocketController({ mqttService, jobService });
-        const deviceController = new DeviceController({ mqttService, jobService, mdnsService, coolkit });
+        const websocketController = new WebSocketController({
+            mqttService,
+            jobService
+        });
+        const deviceController = new DeviceController({
+            mqttService,
+            jobService,
+            mdnsService,
+            coolkit
+        });
         this.websocketController = websocketController;
         this.deviceController = deviceController;
         this.controllerLoadSeq = [websocketController, deviceController];
